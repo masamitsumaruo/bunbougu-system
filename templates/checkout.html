@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}持出明細表 - 文房具管理{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <!-- 持出記録フォーム -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-primary bg-opacity-10">
+                <h5 class="mb-0"><i class="bi bi-cart-plus"></i> 持出記録</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('checkout_add') }}">
+                    <div class="mb-3">
+                        <label class="form-label">日付 <span class="text-danger">*</span></label>
+                        <input type="date" name="date" class="form-control" required
+                               value="{{ today if today else '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">商品 <span class="text-danger">*</span></label>
+                        <select name="code" class="form-select" required id="productSelect">
+                            <option value="">-- 選択 --</option>
+                            {% for p in products %}
+                            <option value="{{ p.code }}">{{ p.code }} - {{ p.product_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">仕入数</label>
+                            <input type="number" name="supply" class="form-control" value="0" min="0">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">使用数 <span class="text-danger">*</span></label>
+                            <input type="number" name="usage" class="form-control" value="1" min="0">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">使用者</label>
+                        <input type="text" name="user_name" class="form-control" list="userList">
+                        <datalist id="userList">
+                            <option value="木畑">
+                            <option value="村田">
+                            <option value="濱岡">
+                            <option value="有賀">
+                        </datalist>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">備考</label>
+                        <input type="text" name="note" class="form-control">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-lg"></i> 記録する
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 持出一覧 -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-list-ul"></i> 持出明細一覧（{{ records|length }}件）</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>日付</th><th>コード</th><th>商品名</th>
+                                <th>仕入</th><th>使用</th><th>使用者</th><th>備考</th><th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for r in records %}
+                            <tr>
+                                <td>{{ r.date }}</td>
+                                <td>{{ r.code }}</td>
+                                <td>{{ r.product_name }}</td>
+                                <td>{{ r.supply if r.supply else '' }}</td>
+                                <td><strong>{{ r.usage if r.usage else '' }}</strong></td>
+                                <td>{{ r.user_name }}</td>
+                                <td><small>{{ r.note }}</small></td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('checkout_delete', record_id=r.id) }}"
+                                          onsubmit="return confirm('この持出記録を削除し、在庫を元に戻しますか？')">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="削除">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 今日の日付をセット
+    if (!document.querySelector('input[name="date"]').value) {
+        document.querySelector('input[name="date"]').valueAsDate = new Date();
+    }
+</script>
+{% endblock %}

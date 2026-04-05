@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}稟議書 #{{ ringi.id }} - 文房具管理{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <!-- 稟議書ヘッダー -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info bg-opacity-10 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-file-earmark-text"></i> 事務用品・消耗品購入稟議書 #{{ ringi.id }}
+                    {% set status_map = {'draft': ('下書き', 'secondary'), 'pending': ('承認待ち', 'warning'), 'approved': ('承認済み', 'success'), 'rejected': ('却下', 'danger'), 'imported': ('インポート', 'info')} %}
+                    {% set label, color = status_map.get(ringi.status, (ringi.status, 'secondary')) %}
+                    <span class="badge bg-{{ color }} ms-2">{{ label }}</span>
+                </h5>
+                <div>
+                    <a href="{{ url_for('ringi_pdf', ringi_id=ringi.id) }}" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-file-pdf"></i> PDF出力
+                    </a>
+                    <a href="{{ url_for('ringi_csv', ringi_id=ringi.id) }}" class="btn btn-outline-success btn-sm">
+                        <i class="bi bi-file-csv"></i> CSV出力
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <small class="text-muted">注文日</small>
+                        <p>{{ ringi.order_date or '未設定' }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted">承認者</small>
+                        <p>{{ ringi.approved_by or '未承認' }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted">作成日</small>
+                        <p>{{ ringi.created_at }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 品目一覧 -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h6 class="mb-0">品目一覧</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>No</th><th>購入先</th><th>商品名</th><th>個数</th>
+                                <th>単価</th><th>金額</th><th>新規</th><th>使用目的</th>
+                                <th>依頼者</th><th>購入可否</th><th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% set total = namespace(amount=0) %}
+                        {% for item in items %}
+                            {% set total.amount = total.amount + (item.amount or 0) %}
+                            <tr>
+                                <form method="POST" action="{{ url_for('ringi_update_item', ringi_id=ringi.id, item_id=item.id) }}">
+                                    <td>{{ item.item_no }}</td>
+                                    <td><small>{{ item.site }}</small></td>
+                                    <td>
+                                        <small>{{ item.product_name }}</small>
+                                        {% if item.search_url %}
+                                        <br><a href="{{ item.search_url }}" target="_blank" class="text-primary" style="font-size:0.75rem;">
+                                            <i class="bi bi-link-45deg"></i> 購入ページ
+                                        </a>
+                                        {% endif %}
+                                    </td>
+                                    <td style="width:70px;">
+                                        <input type="number" name="quantity" value="{{ item.quantity }}"
+                                               class="form-control form-control-sm" min="0" style="width:60px;"
+                                               {% if ringi.status == 'approved' %}disabled{% endif %}>
+                                    </td>
+                                    <td style="width:90px;">
+                                        <input type="number" name="unit_price" value="{{ item.unit_price }}"
+                                               class="form-control form-control-sm" min="0" style="width:80px;"
+                                               {% if ringi.status == 'approved' %}disabled{% endif %}>
+                                    </td>
+                                    <td class="text-end">
+                                        <strong>¥{{ "{:,}".format(item.amount or 0) }}</strong>
+                                    </td>
+                                    <td class="text-center">
+                                        {% if item.is_new %}<span class="badge bg-info">新規</span>{% endif %}
+                                    </td>
+                                    <td style="width:100px;">
+                                        <input type="text" name="purpose" value="{{ item.purpose or '' }}"
+                                               class="form-control form-control-sm"
+                                               {% if ringi.status == 'approved' %}disabled{% endif %}>
+                                    </td>
+                                    <td style="width:80px;">
+                                        <input type="text" name="requester" value="{{ item.requester or '' }}"
+                                               class="form-control form-control-sm"
+                                               {% if ringi.status == 'approved' %}disabled{% endif %}>
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="checkbox" name="approved" value="1" class="form-check-input"
+                                               {{ 'checked' if item.approved else '' }}
+                                               {% if ringi.status == 'approved' %}disabled{% endif %}>
+                                    </td>
+                                    <td>
+                                        <input type="hidden" name="search_url" value="{{ item.search_url or '' }}">
+                                        {% if ringi.status != 'approved' %}
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="submit" class="btn btn-outline-primary" title="保存">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-warning btn-search-price"
+                                                    data-ringi-id="{{ ringi.id }}" data-item-id="{{ item.id }}"
+                                                    title="価格検索">
+                                                <i class="bi bi-search"></i>
+                                            </button>
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                </form>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-secondary">
+                                <td colspan="5" class="text-end"><strong>合計</strong></td>
+                                <td class="text-end"><strong>¥{{ "{:,}".format(total.amount) }}</strong></td>
+                                <td colspan="5"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if ringi.status != 'approved' %}
+    <!-- 品目追加フォーム -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-success bg-opacity-10">
+                <h6 class="mb-0"><i class="bi bi-plus-circle"></i> 品目を追加</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('ringi_add_item', ringi_id=ringi.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label">商品を選択（既存）</label>
+                        <select name="code" class="form-select" id="addProductSelect">
+                            <option value="">-- 手入力の場合は空欄 --</option>
+                            {% for p in products %}
+                            <option value="{{ p.code }}" data-site="{{ p.site }}" data-name="{{ p.formal_name or p.product_name }}">
+                                {{ p.code }} - {{ p.product_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">購入先</label>
+                            <input type="text" name="site" class="form-control" id="addSite">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">個数</label>
+                            <input type="number" name="quantity" class="form-control" value="1" min="1">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">商品名</label>
+                        <input type="text" name="product_name" class="form-control" id="addProductName">
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">使用目的</label>
+                            <input type="text" name="purpose" class="form-control">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">依頼者</label>
+                            <input type="text" name="requester" class="form-control">
+                        </div>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" name="is_new" value="1" class="form-check-input" id="isNew">
+                        <label class="form-check-label" for="isNew">新規商品</label>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-plus"></i> 追加
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 承認・却下 -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-warning bg-opacity-25">
+                <h6 class="mb-0"><i class="bi bi-check-circle"></i> 承認・却下</h6>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">「購入可否」にチェックを入れた品目のみ、承認時に在庫に反映されます。</p>
+                <form method="POST" action="{{ url_for('ringi_approve', ringi_id=ringi.id) }}" class="mb-3">
+                    <div class="mb-3">
+                        <label class="form-label">承認者名</label>
+                        <input type="text" name="approved_by" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100"
+                            onclick="return confirm('この稟議書を承認しますか？\n承認済み品目の在庫が更新されます。')">
+                        <i class="bi bi-check-circle"></i> 承認して在庫に反映
+                    </button>
+                </form>
+                <form method="POST" action="{{ url_for('ringi_reject', ringi_id=ringi.id) }}">
+                    <button type="submit" class="btn btn-outline-danger w-100"
+                            onclick="return confirm('この稟議書を却下しますか？')">
+                        <i class="bi bi-x-circle"></i> 却下
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 価格検索中モーダル -->
+<div class="modal fade" id="searchingModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="spinner-border text-primary mb-3" role="status"></div>
+                <p class="mb-0">価格を検索中...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 商品選択時に購入先と商品名を自動入力
+    document.getElementById('addProductSelect')?.addEventListener('change', function() {
+        const opt = this.options[this.selectedIndex];
+        if (opt.value) {
+            document.getElementById('addSite').value = opt.dataset.site || '';
+            document.getElementById('addProductName').value = opt.dataset.name || '';
+        }
+    });
+
+    // 価格検索ボタン
+    document.querySelectorAll('.btn-search-price').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            const ringiId = this.dataset.ringiId;
+            const itemId = this.dataset.itemId;
+            const modal = new bootstrap.Modal(document.getElementById('searchingModal'));
+            modal.show();
+
+            try {
+                const resp = await fetch(`/ringi/${ringiId}/search_price/${itemId}`, { method: 'POST' });
+                const data = await resp.json();
+                modal.hide();
+
+                if (data.success) {
+                    alert(`価格が見つかりました！\n単価: ¥${data.price.toLocaleString()}\n${data.url ? 'URL: ' + data.url : ''}`);
+                    location.reload();
+                } else {
+                    alert(data.error || '価格が見つかりませんでした。手動で入力してください。');
+                }
+            } catch (e) {
+                modal.hide();
+                alert('検索中にエラーが発生しました。手動で入力してください。');
+            }
+        });
+    });
+</script>
+{% endblock %}

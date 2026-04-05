@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}稟議書一覧 - 文房具管理{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-header bg-info bg-opacity-10 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-file-earmark-text"></i> 稟議書一覧</h5>
+        <div class="btn-group btn-group-sm">
+            <a href="{{ url_for('ringi_new') }}" class="btn btn-primary">
+                <i class="bi bi-magic"></i> 在庫不足から作成
+            </a>
+            <form method="POST" action="{{ url_for('ringi_create_manual') }}" class="d-inline">
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="bi bi-file-plus"></i> 手動で新規作成
+                </button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if ringis %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr><th>ID</th><th>注文日</th><th>状態</th><th>承認者</th><th>作成日</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                {% for r in ringis %}
+                    <tr>
+                        <td>#{{ r.id }}</td>
+                        <td>{{ r.order_date or '-' }}</td>
+                        <td>
+                            {% set status_map = {'draft': ('下書き', 'secondary'), 'pending': ('承認待ち', 'warning'), 'approved': ('承認済み', 'success'), 'rejected': ('却下', 'danger'), 'imported': ('インポート', 'info')} %}
+                            {% set label, color = status_map.get(r.status, (r.status, 'secondary')) %}
+                            <span class="badge bg-{{ color }}">{{ label }}</span>
+                        </td>
+                        <td>{{ r.approved_by or '-' }}</td>
+                        <td>{{ r.created_at }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('ringi_edit', ringi_id=r.id) }}" class="btn btn-outline-primary">
+                                    <i class="bi bi-pencil"></i> 編集
+                                </a>
+                                {% if r.status == 'approved' %}
+                                <a href="{{ url_for('ringi_pdf', ringi_id=r.id) }}" class="btn btn-outline-danger">
+                                    <i class="bi bi-file-pdf"></i> PDF
+                                </a>
+                                <a href="{{ url_for('ringi_csv', ringi_id=r.id) }}" class="btn btn-outline-success">
+                                    <i class="bi bi-file-csv"></i> CSV
+                                </a>
+                                {% endif %}
+                                {% if r.status != 'approved' %}
+                                <form method="POST" action="{{ url_for('ringi_delete', ringi_id=r.id) }}" class="d-inline"
+                                      onsubmit="return confirm('稟議書 #{{ r.id }} を削除しますか？')">
+                                    <button type="submit" class="btn btn-outline-secondary">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">稟議書がありません。</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

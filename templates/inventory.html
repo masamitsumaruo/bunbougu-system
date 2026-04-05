@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}在庫チェック表 - 文房具管理{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-header bg-success bg-opacity-10 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-clipboard-data"></i> 在庫チェック表（{{ items|length }}件）</h5>
+        <a href="{{ url_for('ringi_new') }}" class="btn btn-warning btn-sm">
+            <i class="bi bi-file-plus"></i> 不足商品で稟議書作成
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>NO</th><th>商品名</th><th>初期在庫</th><th>発注数</th>
+                        <th>残数</th><th>発注判断</th><th>仕入数</th><th>使用数</th>
+                        <th>基準数</th><th>備考</th><th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in items %}
+                    {% set needs_order = item.order_threshold > 0 and item.remaining <= item.order_threshold %}
+                    <tr class="{{ 'stock-danger' if item.remaining <= 0 and item.order_threshold > 0 else 'stock-warning' if needs_order else '' }}">
+                        <td>{{ item.stock_no }}</td>
+                        <td><strong>{{ item.product_name }}</strong></td>
+                        <td>{{ item.initial_stock }}</td>
+                        <td>{{ item.order_quantity }}</td>
+                        <td>
+                            <strong class="{{ 'text-danger' if needs_order else '' }}">
+                                {{ item.remaining }}
+                            </strong>
+                        </td>
+                        <td>
+                            {% if needs_order %}
+                                <span class="badge bg-danger">要発注</span>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.supply_count }}</td>
+                        <td>{{ item.usage_count }}</td>
+                        <td>{{ item.order_threshold }}</td>
+                        <td><small>{{ item.note }}</small></td>
+                        <td>
+                            <button type="button" class="btn btn-outline-secondary btn-sm"
+                                    data-bs-toggle="modal" data-bs-target="#editModal{{ item.code }}">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                        </td>
+                    </tr>
+
+                    <!-- 編集モーダル -->
+                    <div class="modal fade" id="editModal{{ item.code }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form method="POST" action="{{ url_for('inventory_update') }}">
+                                    <input type="hidden" name="code" value="{{ item.code }}">
+                                    <div class="modal-header">
+                                        <h6 class="modal-title">{{ item.product_name }} の設定</h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">発注数</label>
+                                            <input type="number" name="order_quantity" class="form-control"
+                                                   value="{{ item.order_quantity }}" min="0">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">発注基準数（この数以下で要発注）</label>
+                                            <input type="number" name="order_threshold" class="form-control"
+                                                   value="{{ item.order_threshold }}" min="0">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">備考</label>
+                                            <input type="text" name="note" class="form-control"
+                                                   value="{{ item.note }}">
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                                        <button type="submit" class="btn btn-primary">保存</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

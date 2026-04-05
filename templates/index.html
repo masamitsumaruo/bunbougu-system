@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}ダッシュボード - 文房具管理{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <!-- 在庫アラート -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-warning bg-opacity-25">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> 在庫アラート（発注が必要）</h5>
+            </div>
+            <div class="card-body">
+                {% if alerts %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead><tr><th>商品名</th><th>残数</th><th>基準数</th><th>発注数</th></tr></thead>
+                        <tbody>
+                        {% for item in alerts %}
+                            <tr class="{{ 'stock-danger' if item.remaining <= 0 else 'stock-warning' }}">
+                                <td>{{ item.product_name }}</td>
+                                <td><strong>{{ item.remaining }}</strong></td>
+                                <td>{{ item.order_threshold }}</td>
+                                <td>{{ item.order_quantity }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3">
+                    <a href="{{ url_for('ringi_new') }}" class="btn btn-warning btn-sm">
+                        <i class="bi bi-file-plus"></i> これらの商品で稟議書を作成
+                    </a>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">発注が必要な商品はありません。</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 未承認稟議書 -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-info bg-opacity-25">
+                <h5 class="mb-0"><i class="bi bi-file-earmark-text"></i> 未承認の稟議書</h5>
+            </div>
+            <div class="card-body">
+                {% if pending_ringi %}
+                <div class="list-group list-group-flush">
+                    {% for r in pending_ringi %}
+                    <a href="{{ url_for('ringi_edit', ringi_id=r.id) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>稟議書 #{{ r.id }}</strong>
+                            <small class="text-muted ms-2">{{ r.order_date or r.created_at }}</small>
+                        </div>
+                        <span class="badge bg-{{ 'secondary' if r.status == 'draft' else 'warning' }}">
+                            {{ '下書き' if r.status == 'draft' else '承認待ち' }}
+                        </span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">未承認の稟議書はありません。</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 最近の持出 -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> 最近の持出記録</h5>
+            </div>
+            <div class="card-body">
+                {% if recent %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead><tr><th>日付</th><th>コード</th><th>商品名</th><th>仕入</th><th>使用</th><th>使用者</th></tr></thead>
+                        <tbody>
+                        {% for r in recent %}
+                            <tr>
+                                <td>{{ r.date }}</td>
+                                <td>{{ r.code }}</td>
+                                <td>{{ r.product_name }}</td>
+                                <td>{{ r.supply if r.supply else '' }}</td>
+                                <td>{{ r.usage if r.usage else '' }}</td>
+                                <td>{{ r.user_name }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">持出記録がありません。</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

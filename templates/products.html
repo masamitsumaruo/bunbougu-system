@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}商品一覧 - 文房具管理{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary bg-opacity-10">
+                <h5 class="mb-0"><i class="bi bi-box-seam"></i> 商品一覧（{{ products|length }}件）</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover" id="productsTable">
+                        <thead class="table-light">
+                            <tr><th>コード</th><th>商品名</th><th>購入先</th><th>正式名称</th><th>操作</th></tr>
+                        </thead>
+                        <tbody>
+                        {% for p in products %}
+                            <tr>
+                                <td>{{ p.code }}</td>
+                                <td><strong>{{ p.product_name }}</strong></td>
+                                <td>{{ p.site }}</td>
+                                <td><small>{{ p.formal_name }}</small></td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-outline-primary"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editModal{{ loop.index }}"
+                                                title="編集">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deleteModal{{ loop.index }}"
+                                                title="削除">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- 編集モーダル -->
+                            <div class="modal fade" id="editModal{{ loop.index }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form method="POST" action="{{ url_for('product_edit') }}">
+                                            <input type="hidden" name="code" value="{{ p.code }}">
+                                            <div class="modal-header">
+                                                <h6 class="modal-title"><i class="bi bi-pencil"></i> 商品編集：{{ p.product_name }}</h6>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label">コード（変更不可）</label>
+                                                    <input type="text" class="form-control" value="{{ p.code }}" disabled>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">商品名 <span class="text-danger">*</span></label>
+                                                    <input type="text" name="product_name" class="form-control"
+                                                           value="{{ p.product_name }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">購入先</label>
+                                                    <input type="text" name="site" class="form-control"
+                                                           value="{{ p.site }}">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">正式名称</label>
+                                                    <input type="text" name="formal_name" class="form-control"
+                                                           value="{{ p.formal_name }}">
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="bi bi-check"></i> 保存
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 削除確認モーダル -->
+                            <div class="modal fade" id="deleteModal{{ loop.index }}" tabindex="-1">
+                                <div class="modal-dialog modal-sm">
+                                    <div class="modal-content">
+                                        <form method="POST" action="{{ url_for('product_delete') }}">
+                                            <input type="hidden" name="code" value="{{ p.code }}">
+                                            <div class="modal-header bg-danger bg-opacity-10">
+                                                <h6 class="modal-title text-danger">
+                                                    <i class="bi bi-exclamation-triangle"></i> 削除確認
+                                                </h6>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p>「<strong>{{ p.product_name }}</strong>」を削除しますか？</p>
+                                                <p class="text-muted small">※持出記録がある場合は削除できません。</p>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">キャンセル</button>
+                                                <button type="submit" class="btn btn-danger btn-sm">
+                                                    <i class="bi bi-trash"></i> 削除
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-success bg-opacity-10">
+                <h5 class="mb-0"><i class="bi bi-plus-circle"></i> 商品追加</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('product_add') }}">
+                    <div class="mb-3">
+                        <label class="form-label">コード <span class="text-danger">*</span></label>
+                        <input type="text" name="code" class="form-control" required
+                               placeholder="例：100">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">商品名 <span class="text-danger">*</span></label>
+                        <input type="text" name="product_name" class="form-control" required
+                               placeholder="例：ボールペン 黒">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">購入先</label>
+                        <input type="text" name="site" class="form-control" value="アスクル">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">正式名称</label>
+                        <input type="text" name="formal_name" class="form-control"
+                               placeholder="サイトに掲載されている正式商品名">
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-plus"></i> 登録
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
